@@ -132,3 +132,132 @@ test("keeps the login page usable when the session API returns 500", async ({
   ).toBeEnabled();
   await expect(page.locator("body")).not.toContainText("SQLSTATE");
 });
+
+test("redirects to safe internal path after login when ?next is valid", async ({
+  page,
+  context,
+}) => {
+  const targetPath = "/documents?tab=versi#section";
+  const encodedNextParam = encodeURIComponent(targetPath);
+
+  await page.route("**/api/session", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: {
+          "Set-Cookie": `saga_session=${SESSION_TOKEN}; Path=/; HttpOnly; SameSite=Lax`,
+        },
+        body: JSON.stringify({
+          success: true,
+          user: {
+            id: 1,
+            name: "Admin E2E",
+            email: "admin@example.test",
+            role: "admin",
+          },
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        user: {
+          id: 1,
+          name: "Admin E2E",
+          email: "admin@example.test",
+          role: "admin",
+        },
+      }),
+    });
+  });
+
+  await page.route("**/api/backend/documents**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: [] }),
+    }),
+  );
+
+  await page.goto(`/login?next=${encodedNextParam}`);
+  await page.getByLabel("Alamat Email").fill("admin@example.test");
+  await page.getByLabel("Kata Sandi").fill("password-rahasia");
+  await page.getByRole("button", { name: "Masuk ke Arsip" }).click();
+
+  await expect(page).toHaveURL(`${targetPath}`);
+});
+
+test("rejects external redirect in ?next parameter and redirects to home", async ({
+  page,
+  context,
+}) => {
+  await page.route("**/api/session", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: {
+          "Set-Cookie": `saga_session=${SESSION_TOKEN}; Path=/; HttpOnly; SameSite=Lax`,
+        },
+        body: JSON.stringify({
+          success: true,
+          user: {
+            id: 1,
+            name: "Admin E2E",
+            email: "admin@example.test",
+            role: "admin",
+          },
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        user: {
+          id: 1,
+          name: "Admin E2E",
+          email: "admin@example.test",
+          role: "admin",
+        },
+      }),
+    });
+  });
+
+  await page.route("**/api/backend/documents**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: [] }),
+    }),
+  );
+  await page.route("**/api/backend/notifications**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ notifications: [], unread_count: 0 }),
+    }),
+  );
+
+  const evilUrl = "https://evil.example.com/phishing";
+  const encodedEvilParam = encodeURIComponent(evilUrl);
+
+  await page.goto(`/login?next=${encodedEvilParam}`);
+  await page.getByLabel("Alamat Email").fill("admin@example.test");
+  await page.getByLabel("Kata Sandi").fill("password-rahasia");
+  await page.getByRole("button", { name: "Masuk ke Arsip" }).click();
+
+  // Should redirect to home (/) instead of evil URL
+  await expect(page).toHaveURL("/");
+  await expect(
+    page.getByRole("heading", { name: "Dashboard Arsip" }),
+  ).toBeVisible();
+});
