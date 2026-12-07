@@ -24,6 +24,7 @@ import { getApiErrorMessage } from "@/lib/apiError";
 import { DocumentItem } from "@/types/document";
 import UploadDocumentModal from "@/components/UploadDocumentModal";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useServerState } from "@/hooks/useServerState";
 import { logout } from "@/lib/sessionClient";
 
 type DocumentTab = "all" | "contract" | "mou";
@@ -32,52 +33,37 @@ function ContractsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useCurrentUser();
-  const [documents, setDocuments] = useState<DocumentItem[]>([]);
-  const [activeTab, setActiveTab] = useState<DocumentTab>("all");
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [isTrashOpen, setIsTrashOpen] = useState(false);
-  const [trashedDocuments, setTrashedDocuments] = useState<DocumentItem[]>([]);
-  const [loadingTrash, setLoadingTrash] = useState(false);
-  const [trashError, setTrashError] = useState<string | null>(null);
-  const [restoringId, setRestoringId] = useState<number | null>(null);
-  const [isSecureMode] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  const fetchDocuments = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await api.get("/documents");
-      const rawData = response.data;
-      const items = Array.isArray(rawData)
-        ? rawData
-        : Array.isArray(rawData?.data)
-          ? rawData.data
-          : Array.isArray(rawData?.data?.data)
-            ? rawData.data.data
-            : Array.isArray(rawData?.documents)
-              ? rawData.documents
-              : [];
-      setDocuments(items);
-      setError(null);
-    } catch (err: unknown) {
-      setError(
-        getApiErrorMessage(err, "Gagal memuat dokumen kontrak dan MoU."),
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // ===== SERVER STATE =====
+  // Data from API, managed by useServerState hook
+  const {
+    data: documents,
+    loading,
+    error,
+    refetch: refetchDocuments,
+  } = useServerState(async () => {
+    const response = await api.get("/documents");
+    const rawData = response.data;
+    const items = Array.isArray(rawData)
+      ? rawData
+      : Array.isArray(rawData?.data)
+        ? rawData.data
+        : Array.isArray(rawData?.data?.data)
+          ? rawData.data.data
+          : Array.isArray(rawData?.documents)
+            ? rawData.documents
+            : [];
+    return items;
+  });
 
-  const fetchTrashedDocuments = useCallback(async () => {
-    if (user?.role !== "admin") return;
-
-    try {
-      setLoadingTrash(true);
+  const {
+    data: trashedDocuments,
+    loading: loadingTrash,
+    error: trashError,
+    refetch: refetchTrash,
+  } = useServerState(
+    async () => {
+      if (user?.role !== "admin") return [];
       const response = await api.get("/documents/trash");
       const rawData = response.data;
       const items = Array.isArray(rawData)
@@ -87,14 +73,22 @@ function ContractsContent() {
           : Array.isArray(rawData?.data?.data)
             ? rawData.data.data
             : [];
-      setTrashedDocuments(items);
-      setTrashError(null);
-    } catch (err: unknown) {
-      setTrashError(getApiErrorMessage(err, "Gagal memuat arsip terhapus."));
-    } finally {
-      setLoadingTrash(false);
-    }
-  }, [user]);
+      return items;
+    },
+    { enabled: user?.role === "admin" },
+  );
+
+  // ===== CLIENT STATE =====
+  // UI state only: filters, tabs, modals, sidebar
+  const [activeTab, setActiveTab] = useState<DocumentTab>("all");
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const [restoringId, setRestoringId] = useState<number | null>(null);
+  const [isSecureMode] = useState(true);
 
   // Fungsi untuk menghapus dokumen (Soft Delete)
   const handleDeleteDocument = async (id: number) => {
@@ -103,24 +97,18 @@ function ContractsContent() {
     }
     try {
       await api.delete(`/documents/${id}`);
-      fetchDocuments();
+      await refetchDocuments();
     } catch (err: unknown) {
       alert(getApiErrorMessage(err, "Gagal menghapus dokumen."));
     }
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchDocuments();
-  }, [fetchDocuments]);
-
-  useEffect(() => {
+    // Sync URL params to client state
     const type = searchParams.get("type");
     const status = searchParams.get("status");
-    /* eslint-disable react-hooks/set-state-in-effect */
     setActiveTab(type === "contract" || type === "mou" ? type : "all");
     setStatusFilter(status || null);
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, [searchParams]);
 
   useEffect(() => {
@@ -190,9 +178,9 @@ function ContractsContent() {
     try {
       setRestoringId(id);
       await api.post(`/documents/${id}/restore`);
-      await Promise.all([fetchDocuments(), fetchTrashedDocuments()]);
+      await Promise.all([refetchDocuments(), refetchTrash()]);
     } catch (err: unknown) {
-      setTrashError(getApiErrorMessage(err, "Gagal memulihkan dokumen."));
+      alert(getApiErrorMessage(err, "Gagal memulihkan dokumen."));
     } finally {
       setRestoringId(null);
     }
