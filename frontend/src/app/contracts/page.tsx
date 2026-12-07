@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, Suspense } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -22,10 +23,15 @@ import {
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { DocumentItem } from "@/types/document";
-import UploadDocumentModal from "@/components/UploadDocumentModal";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useServerState } from "@/hooks/useServerState";
 import { logout } from "@/lib/sessionClient";
+
+// Lazy load modals for code splitting
+const UploadDocumentModal = dynamic(
+  () => import("@/components/UploadDocumentModal"),
+  { loading: () => <div /> },
+);
 
 type DocumentTab = "all" | "contract" | "mou";
 
