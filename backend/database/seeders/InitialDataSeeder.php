@@ -52,28 +52,32 @@ class InitialDataSeeder extends Seeder
         // 3. Master Jenis Kontrak Kerja & MoU
         $contractTypes = [
             [
+                'code' => 'PKWT',
                 'name' => 'PKWT (Perjanjian Kerja Waktu Tertentu)',
                 'description' => 'Kontrak kerja untuk pegawai kontrak dalam jangka waktu tertentu.',
             ],
             [
+                'code' => 'PKWTT',
                 'name' => 'PKWTT (Perjanjian Kerja Waktu Tidak Tertentu)',
                 'description' => 'Kontrak kerja untuk pegawai tetap.',
             ],
             [
+                'code' => 'MOU',
                 'name' => 'MoU (Memorandum of Understanding)',
                 'description' => 'Nota kesepahaman kerja sama awal antar instansi atau perusahaan.',
             ],
             [
+                'code' => 'VENDOR',
                 'name' => 'Kontrak Kerja Sama Vendor / Mitra',
                 'description' => 'Perjanjian pengadaan barang atau jasa dengan pihak ketiga.',
             ],
         ];
 
         foreach ($contractTypes as $type) {
-            // Menggunakan 'name' sebagai acuan pencarian karena kolom 'code' tidak ada
             $contractType = ContractType::withTrashed()->firstOrCreate(
-                ['name' => $type['name']],
+                ['code' => $type['code']],
                 [
+                    'name' => $type['name'],
                     'description' => $type['description'],
                 ]
             );
@@ -83,6 +87,7 @@ class InitialDataSeeder extends Seeder
             }
 
             $contractType->update([
+                'name' => $type['name'],
                 'description' => $type['description'],
             ]);
         }
