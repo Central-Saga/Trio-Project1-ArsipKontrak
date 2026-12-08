@@ -166,7 +166,7 @@ export default function UploadDocumentModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl transition-all my-8">
+      <div role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description" className="relative w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl transition-all my-8">
         {/* Popup Sukses Compact Card */}
         {successPopup && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-xs rounded-2xl">
@@ -199,7 +199,7 @@ export default function UploadDocumentModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <h2 id="modal-title" className="text-lg font-bold text-slate-900 flex items-center gap-2">
               Unggah Dokumen Baru
               {secureMode && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
@@ -207,13 +207,14 @@ export default function UploadDocumentModal({
                 </span>
               )}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p id="modal-description" className="text-xs text-slate-500 mt-0.5">
               Lengkapi data arsip kontrak/MoU beserta berkas PDF terenkripsi.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup dialog unggah dokumen"
             className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
           >
             <X className="h-5 w-5" />
@@ -230,10 +231,11 @@ export default function UploadDocumentModal({
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label htmlFor="project-select" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Pilih Project
               </label>
               <select
+                id="project-select"
                 value={projectId}
                 onChange={(e) => setProjectId(Number(e.target.value))}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
@@ -248,10 +250,11 @@ export default function UploadDocumentModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label htmlFor="doc-type-select" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Tipe Dokumen
               </label>
               <select
+                id="doc-type-select"
                 value={documentType}
                 onChange={(e) => setDocumentType(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
@@ -264,10 +267,11 @@ export default function UploadDocumentModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label htmlFor="doc-title" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Judul Dokumen
               </label>
               <input
+                id="doc-title"
                 type="text"
                 required
                 value={title}
@@ -278,10 +282,11 @@ export default function UploadDocumentModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label htmlFor="partner-name" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Pihak Rekanan (Partner)
               </label>
               <input
+                id="partner-name"
                 type="text"
                 required
                 value={counterpartName}
@@ -294,10 +299,11 @@ export default function UploadDocumentModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label htmlFor="start-date" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Tanggal Mulai (Start Date)
               </label>
               <input
+                id="start-date"
                 type="date"
                 required
                 value={startDate}
@@ -307,10 +313,11 @@ export default function UploadDocumentModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label htmlFor="end-date" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Tanggal Berakhir (End Date)
               </label>
               <input
+                id="end-date"
                 type="date"
                 required
                 min={startDate || undefined}
