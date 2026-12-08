@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 /**
  * Protected routes yang memerlukan autentikasi
+ * Audit 496 #130: Deep link protection for /profile and other protected routes
+ * - User without session trying to access /profile → redirected to /login?next=/profile
+ * - After login, safe redirect back to /profile via getSafeRedirectPath()
  */
 const PROTECTED_ROUTES = [
   "/dashboard",
@@ -9,7 +12,7 @@ const PROTECTED_ROUTES = [
   "/documents",
   "/statistics",
   "/admin",
-  "/profile",
+  "/profile", // Deep link protected - must have valid session
 ];
 
 /**

@@ -4,5 +4,5 @@
  * Pure React components for rendering
  */
 
-export { default as DocumentStatsChart } from "../DocumentStatsChart";
+export { default as DocumentStatsChart } from "./DocumentStatsChart";
 export { default as DocumentStatusPieChart } from "../DocumentStatusPieChart";
