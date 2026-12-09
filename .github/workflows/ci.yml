@@ -141,6 +141,14 @@ jobs:
       - name: Type-check frontend
         run: npx tsc --noEmit
 
+      - name: Validate OpenAPI contract
+        run: |
+          if [ ! -f ../backend/openapi.yaml ]; then
+            echo "OpenAPI contract missing at backend/openapi.yaml"
+            exit 1
+          fi
+          echo "✓ OpenAPI contract found"
+
       - name: Run frontend tests
         run: npm run test:coverage
 
