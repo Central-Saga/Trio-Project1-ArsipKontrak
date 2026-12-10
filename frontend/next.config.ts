@@ -19,6 +19,47 @@ const nextConfig: NextConfig = {
     formats: ["image/webp", "image/avif"],
   },
 
+  // Security headers (audit 496 #136)
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          // CSP: Prevent inline scripts (10.4)
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none';",
+          },
+          // HSTS: Force HTTPS (10.12)
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000; includeSubDomains; preload",
+          },
+          // Prevent MIME type sniffing
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          // Clickjacking protection
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          // Referrer policy
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          // Permissions policy
+          {
+            key: "Permissions-Policy",
+            value: "geolocation=(), microphone=(), camera=(), payment=()",
+          },
+        ],
+      },
+    ];
+  },
+
   // Webpack optimizations
   webpack: (config, { isServer }) => {
     if (!isServer) {

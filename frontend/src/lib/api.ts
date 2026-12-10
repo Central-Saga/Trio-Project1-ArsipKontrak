@@ -15,11 +15,26 @@ const api = axios.create({
   timeout: 30000, // 30 second timeout for all requests
 });
 
-// Request tracking untuk race condition prevention
-let lastRequestId = 0;
-const pendingRequests = new Map<number, AbortController>();
+// Helper untuk baca cookie
+function getCookie(name: string) {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop()?.split(";").shift();
+}
 
-// Sesi kedaluwarsa atau tidak valid: hapus cookie sesi dan arahkan ke login
+// Request interceptor: add CSRF token untuk mutasi (10.10)
+api.interceptors.request.use((config) => {
+  // Ambil CSRF token dari cookie atau meta tag
+  const csrfToken =
+    document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") ||
+    getCookie("XSRF-TOKEN");
+
+  if (csrfToken && ["POST", "PUT", "DELETE", "PATCH"].includes(config.method?.toUpperCase() ?? "")) {
+    config.headers["X-XSRF-TOKEN"] = csrfToken;
+  }
+
+  return config;
+});
 // dengan menyertakan halaman asal agar pengguna dapat kembali setelah masuk.
 api.interceptors.response.use(
   (response) => response,
