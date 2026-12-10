@@ -25,8 +25,6 @@ class ActivityLog extends Model
         'ip_address',
     ];
 
-    public $timestamps = false; // Karena di migrasi kamu hanya pakai created_at manual
-
     protected $casts = [
         'user_id' => 'integer',
         'document_id' => 'integer',
