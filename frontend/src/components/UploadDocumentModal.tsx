@@ -6,7 +6,7 @@ import { X, UploadCloud, FileText, Lock } from "lucide-react";
 import api from "@/lib/api";
 import { uploadDocumentSchema } from "@/lib/formSchemas";
 
-interface UploadDocumentModalProps {
+export interface UploadDocumentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
